@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Chemistry AI</title>
+<link rel="stylesheet" href="lib/katex.min.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <header id="top">
+    <button class="icon" id="menuBtn" aria-label="Chats">
+      <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <div class="brand">
+      <svg class="flask" viewBox="0 0 48 48" aria-hidden="true">
+        <path class="liquid" d="M17.5 28h13l5.6 9.6c.8 1.4-.2 3.4-1.8 3.4H13.7c-1.6 0-2.6-2-1.8-3.4z"/>
+        <path d="M20 7v13L10.5 37.2c-1.2 2.2.3 4.8 2.8 4.8h21.4c2.5 0 4-2.6 2.8-4.8L28 20V7"/>
+        <path d="M17 7h14"/>
+      </svg>
+      <div>
+        <div class="title">Chemistry AI</div>
+        <div class="sub" id="levelLabel">WBCHSE Board</div>
+      </div>
+    </div>
+    <button class="icon" id="ptBtn" aria-label="Periodic table and molar mass">
+      <svg viewBox="0 0 24 24"><rect x="2.5" y="4" width="4" height="4" rx=".6"/><rect x="17.5" y="4" width="4" height="4" rx=".6"/><rect x="2.5" y="10" width="4" height="4" rx=".6"/><rect x="7.5" y="10" width="4" height="4" rx=".6"/><rect x="12.5" y="10" width="4" height="4" rx=".6"/><rect x="17.5" y="10" width="4" height="4" rx=".6"/><path d="M5 18.5h14"/></svg>
+    </button>
+    <button class="icon" id="newBtn" aria-label="New chat">
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+    <button class="icon" id="setBtn" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </header>
+
+  <main id="feed">
+    <section id="welcome">
+      <h1>Your private chemistry teacher</h1>
+      <p class="lead">Ask anything from Class 11–12 chemistry. Type it, say it, or snap a photo of the question.</p>
+      <div class="starters">
+        <button class="starter" data-mode="react" data-q="Convert ethanal to propan-2-ol.">
+          <b>Conversion</b><span>Ethanal → propan-2-ol, with structures</span></button>
+        <button class="starter" data-mode="board" data-marks="3" data-q="What is lanthanoid contraction? Write its causes and consequences.">
+          <b>Board answer</b><span>Lanthanoid contraction, for 3 marks</span></button>
+        <button class="starter" data-mode="ask" data-q="Calculate the emf of the cell Zn | Zn2+ (0.001 M) || Cu2+ (0.1 M) | Cu at 298 K. E° cell = 1.10 V.">
+          <b>Numerical</b><span>Nernst equation, step by step</span></button>
+        <button class="starter" data-mode="quiz" data-q="Quiz me on Coordination Compounds.">
+          <b>Quiz me</b><span>Coordination Compounds, one at a time</span></button>
+      </div>
+      <p class="hint">📷 Tap the camera to solve a question from your book, or pick <b>Check my work</b> and photograph your own answer.
+        <br>🧮 Tap the <b>periodic table</b> button at the top for element facts and a molar mass calculator — they work offline.</p>
+    </section>
+    <div id="msgs"></div>
+  </main>
+
+  <footer id="composer">
+    <div id="modes" role="tablist">
+      <button class="mode on" data-mode="ask">Ask</button>
+      <button class="mode" data-mode="board">Board answer</button>
+      <button class="mode" data-mode="react">Reactions</button>
+      <button class="mode" data-mode="quiz">Quiz me</button>
+      <button class="mode" data-mode="check">Check my work</button>
+    </div>
+    <div id="marksRow" hidden>
+      <span>Marks:</span>
+      <button class="mk" data-m="1">1</button><button class="mk" data-m="2">2</button>
+      <button class="mk on" data-m="3">3</button><button class="mk" data-m="4">4</button>
+      <button class="mk" data-m="5">5</button>
+    </div>
+    <div id="chapters" hidden></div>
+    <div id="attach" hidden>
+      <img id="attachImg" alt="">
+      <span>Photo added</span>
+      <button class="x" id="attachX" aria-label="Remove photo">✕</button>
+    </div>
+    <div class="bar">
+      <button class="icon round" id="camBtn" aria-label="Add photo">
+        <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+      </button>
+      <textarea id="input" rows="1" placeholder="Ask a question…"></textarea>
+      <button class="icon round" id="micBtn" aria-label="Speak">
+        <svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>
+      </button>
+      <button class="icon round send" id="sendBtn" aria-label="Send">
+        <svg viewBox="0 0 24 24" class="go"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
+        <svg viewBox="0 0 24 24" class="stopi"><rect x="7" y="7" width="10" height="10" rx="1.5"/></svg>
+      </button>
+    </div>
+  </footer>
+</div>
+
+<!-- Chats drawer -->
+<div id="drawer" class="sheet-wrap" hidden>
+  <div class="scrim" data-close></div>
+  <aside class="drawer">
+    <div class="drawer-head">
+      <b>Your chats</b>
+      <button class="pill" id="newBtn2">+ New chat</button>
+    </div>
+    <div id="chatList"></div>
+    <p class="privacy">🔒 Chats are saved only on this phone.</p>
+  </aside>
+</div>
+
+<!-- Photo source sheet -->
+<div id="photoSheet" class="sheet-wrap" hidden>
+  <div class="scrim" data-close></div>
+  <div class="sheet">
+    <b>Add a photo</b>
+    <button class="row-btn" id="takePhoto">📷 Take a photo</button>
+    <button class="row-btn" id="pickPhoto">🖼️ Choose from gallery</button>
+    <p class="small">Keep the whole question in the photo, flat and well lit.</p>
+  </div>
+</div>
+
+<!-- Settings -->
+<div id="settings" class="page" hidden>
+  <header class="page-head">
+    <button class="icon" data-close aria-label="Back">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <b>Settings</b>
+  </header>
+  <div class="page-body">
+    <section class="card">
+      <h3>Which AI answers</h3>
+      <div class="seg" data-setting="ai">
+        <button data-v="claude">Claude</button>
+        <button data-v="gemini">Gemini</button>
+        <button data-v="both">Both</button>
+      </div>
+      <div id="firstRow">
+        <p class="small">Who answers first?</p>
+        <div class="seg" data-setting="first">
+          <button data-v="claude">Claude first</button>
+          <button data-v="gemini">Gemini first</button>
+        </div>
+      </div>
+      <p class="small" id="aiNote"></p>
+    </section>
+
+    <section class="card key-card" data-ai="claude">
+      <h3>Claude API key</h3>
+      <p class="small">From console.anthropic.com. This is separate from a Claude.ai subscription: the API is paid with
+        prepaid credit, charged per question.</p>
+      <div class="status"></div>
+      <input class="key-input" type="password" autocomplete="off" placeholder="Paste your key here (sk-ant-…)">
+      <div class="btns">
+        <button class="pill" data-k="paste">Paste</button>
+        <button class="pill" data-k="test">Test key</button>
+        <button class="pill primary" data-k="save">Save</button>
+      </div>
+      <h3 class="sub-h">Claude model</h3>
+      <div class="seg" data-setting="cmodel">
+        <button data-v="haiku">Haiku</button>
+        <button data-v="sonnet">Sonnet</button>
+        <button data-v="opus">Opus</button>
+      </div>
+      <p class="small" id="cmodelNote"></p>
+      <button class="link" data-k="get" data-url="https://console.anthropic.com/settings/keys">Get a key → console.anthropic.com</button>
+    </section>
+
+    <section class="card key-card" data-ai="gemini">
+      <h3>Gemini AI key</h3>
+      <p class="small">Google's Gemini is free. You can use the same key as your other apps.</p>
+      <div class="status"></div>
+      <input class="key-input" type="password" autocomplete="off" placeholder="Paste your key here (AIza… or AQ.…)">
+      <div class="btns">
+        <button class="pill" data-k="paste">Paste</button>
+        <button class="pill" data-k="test">Test key</button>
+        <button class="pill primary" data-k="save">Save</button>
+      </div>
+      <button class="link" data-k="get" data-url="https://aistudio.google.com/apikey">Get a free key → aistudio.google.com/apikey</button>
+    </section>
+
+    <section class="card">
+      <h3>Answer language</h3>
+      <div class="seg" data-setting="lang">
+        <button data-v="en">English</button>
+        <button data-v="bn">বাংলা</button>
+      </div>
+      <p class="small">বাংলা: explanations in Bengali, with formulas and technical terms in English as in your exam.</p>
+    </section>
+
+    <section class="card">
+      <h3>Level</h3>
+      <div class="seg" data-setting="level">
+        <button data-v="board">WBCHSE Board</button>
+        <button data-v="jee">JEE Main</button>
+      </div>
+      <p class="small">Board: answers written the way examiners want them. JEE: deeper problems, shortcuts and traps.</p>
+    </section>
+
+    <section class="card">
+      <h3>Look</h3>
+      <div class="seg" data-setting="theme">
+        <button data-v="light">Light</button>
+        <button data-v="dark">Dark</button>
+      </div>
+      <div class="seg" data-setting="size">
+        <button data-v="s">A</button>
+        <button data-v="m">A+</button>
+        <button data-v="l">A++</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h3>Privacy</h3>
+      <p class="small">There is no account and no login. Your chats and photos are stored only inside this app on your phone.
+        Only the question you send goes to the AI you chose (Anthropic's Claude or Google's Gemini) to get the answer.
+        Anthropic does not train on API questions by default. On Gemini's free plan Google may use them to improve its AI,
+        so don't send personal photos there.</p>
+      <button class="pill danger" id="wipe">Delete all chats</button>
+    </section>
+    <p class="small center" id="version"></p>
+  </div>
+</div>
+
+<!-- Periodic table + molar mass (offline) -->
+<div id="tools" class="page" hidden>
+  <header class="page-head">
+    <button class="icon" id="toolsBack" aria-label="Back">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <div class="seg" id="toolTabs">
+      <button data-v="pt" class="on">Periodic table</button>
+      <button data-v="mm">Molar mass</button>
+    </div>
+  </header>
+  <div class="page-body">
+    <div id="ptPane">
+      <div id="ptGrid" class="pt-grid"></div>
+      <div class="pt-legend"><span class="b-s">s-block</span><span class="b-p">p-block</span><span class="b-d">d-block</span><span class="b-f">f-block</span><span class="radio-key">radioactive only</span></div>
+      <section class="card pt-info" id="ptInfo" hidden></section>
+      <p class="small center" id="ptHint">Tap any element.</p>
+    </div>
+    <div id="mmPane" hidden>
+      <section class="card">
+        <h3>Molar mass calculator</h3>
+        <div class="mm-row">
+          <input id="mmInput" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. CuSO4.5H2O">
+          <button class="pill" id="mmClear">Clear</button>
+        </div>
+        <div class="seg" id="mmMode">
+          <button data-v="exam" class="on">Exam (Cl = 35.5)</button>
+          <button data-v="exact">Exact</button>
+        </div>
+        <div class="mm-exs">
+          <button class="mm-ex" data-f="CuSO4.5H2O">CuSO₄·5H₂O</button>
+          <button class="mm-ex" data-f="K4[Fe(CN)6]">K₄[Fe(CN)₆]</button>
+          <button class="mm-ex" data-f="C6H12O6">C₆H₁₂O₆</button>
+          <button class="mm-ex" data-f="K2Cr2O7">K₂Cr₂O₇</button>
+          <button class="mm-ex" data-f="KMnO4">KMnO₄</button>
+          <button class="mm-ex" data-f="(NH4)2SO4">(NH₄)₂SO₄</button>
+        </div>
+        <div id="mmOut"></div>
+        <p class="small">Use capital letters for elements (NaCl, not nacl). Brackets ( ) [ ] and water of crystallisation
+          with a dot (.5H2O) are understood.</p>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div id="toast" hidden></div>
+
+<script src="lib/katex.min.js"></script>
+<script src="lib/mhchem.min.js"></script>
+<script src="lib/smiles-drawer.min.js"></script>
+<script src="lib/marked.min.js"></script>
+<script src="lib/purify.min.js"></script>
+<script src="elements.js"></script>
+<script src="tools.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

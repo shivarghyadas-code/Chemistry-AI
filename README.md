@@ -1,0 +1,35 @@
+# Chemistry AI
+
+A private chemistry teacher for an Android phone (made for an Oppo F31 Pro). It covers WBCHSE Class 11–12 chemistry and JEE Main, answers with Anthropic's Claude (your own API key) or Google's free Gemini, and works without an account or login.
+
+## What it does
+- **Ask**: type, speak (🎤) or photograph (📷) any chemistry question. Numericals come back as *Given → To find → Formula → Solution → Answer → Check*, with units at every step.
+- **Reactions**: conversions ("convert X to Y"), "identify A, B, C" chains and name reactions — balanced equations with reagents over the arrow and conditions under it, the name of every compound, and the structures drawn.
+- **Board answer**: pick 1–5 marks and get the answer an examiner wants, with key words in bold and a list of where each mark comes from.
+- **Quiz me**: pick a chapter. It asks one question at a time, marks your answer, explains mistakes and keeps score.
+- **Check my work**: photograph your own written answer. It marks each line ✓/✗ (unbalanced equations, missing conditions, wrong structures…), gives the marks you'd get and shows the correct answer.
+- Proper chemical equations ($\ce{}$ via KaTeX + mhchem), **real skeletal structures** drawn from SMILES (SmilesDrawer), and labelled diagrams (mechanisms, complexes, graphs, cells).
+- **Periodic table** (offline): tap any element for its atomic mass, group/period/block and electronic configuration (NCERT values, including Cr, Cu, Gd and the other exceptions), plus *Ask about this element*.
+- **Molar mass calculator** (offline): CuSO4.5H2O, K4[Fe(CN)6], Ca3(PO4)2 … with % by mass and the working; *Exam* values (Cl = 35.5, Cu = 63.5) or exact values.
+- **বাংলা** answers (formulas, reagents and terms stay in English), **WBCHSE Board** or **JEE Main** level, light/dark mode, three text sizes.
+- Share a question to the app from WhatsApp, Gallery or a PDF, or select text anywhere and pick **Chemistry AI**.
+
+## Private
+- Chats and photos are stored only inside the app on the phone. *Delete all chats* in Settings wipes them.
+- The only thing sent anywhere is the question you ask, to the AI you chose (Claude or Gemini), to get the answer.
+- The app needs only the internet permission. Camera, gallery and voice typing are done by the phone's own apps.
+
+## One-time setup
+1. Install `Chemistry-AI.apk` from the **download** branch or the latest Release.
+2. Open the app → Settings, paste your key(s) → **Test key** → **Save**. The same Claude and Gemini keys as Physics AI work here.
+   - Gemini (free): aistudio.google.com/apikey → **Create API key**.
+   - Claude: console.anthropic.com → API keys (needs prepaid API credit, separate from a Claude.ai subscription). Pick Haiku (cheapest), Sonnet (best value, default) or Opus (strongest).
+3. **Both at once:** save both keys and the app switches to **Both**. The AI you pick as first answers; if it can't (no credit, free limit used up, server busy) the other one answers automatically. Each answer has an **Ask Gemini too / Ask Claude too** button for a second opinion.
+
+## Build
+GitHub Actions builds the APK on every push to `main`. Add the repository secret `KEYSTORE_PASS` (any long password).
+The first build makes a signing key, locks it with that password and saves it as `signing/release.jks.enc`,
+so every later update installs over the old app.
+
+Plain Android (Java) with no libraries. The screen is a local web page (`app/src/main/assets`) using bundled
+KaTeX + mhchem, SmilesDrawer, marked and DOMPurify (MIT/Apache licences, see `assets/lib`).
