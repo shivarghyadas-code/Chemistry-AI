@@ -115,6 +115,7 @@
       const tag = MODE_TAG[m.mode] ? MODE_TAG[m.mode] + (m.mode === 'board' && m.marks ? ' · ' + m.marks + ' marks' : '') : '';
       wrap.innerHTML = (tag ? '<div class="tag">' + esc(tag) + '</div>' : '')
         + (m.img ? '<img alt="photo">' : '')
+        + (m.pdfLabel ? '<div class="pdf-chip">📄 ' + esc(m.pdfLabel) + '</div>' : '')
         + (m.text ? '<div class="bubble">' + esc(m.text) + '</div>' : '');
       if (m.img) { const im = wrap.querySelector('img'); im.src = m.img; im.onclick = () => call('viewPhoto', S.chatId, index); }
     } else {
@@ -259,6 +260,7 @@
     },
     onAttach(dataUrl) {
       S.attached = true;
+      $('#attachImg').hidden = false; $('#attachLabel').textContent = 'Photo added';
       $('#attachImg').src = dataUrl; $('#attach').hidden = false;
       $('#photoSheet').hidden = true;
       $('#input').focus();
@@ -280,6 +282,24 @@
       const st = keyCard(which).querySelector('.status'); st.className = 'status ' + (ok ? 'ok' : 'bad'); st.textContent = msg;
     },
     toast,
+    // ---------- PDFs
+    onPdfProgress(p) { window.PdfUI.progress(p); },
+    onPdfAdded(json) { window.PdfUI.added(json); },
+    onPdfError(msg) { window.PdfUI.failed(msg); },
+    onPdfPage(id, page, url, err) { window.PdfUI.pageReady(id, page, url, err); },
+    /** pages picked in the PDF viewer: put them in the question box, and ask now if a question is given */
+    usePdf(id, name, from, to, mode, text) {
+      if (S.busy) { toast('Wait for the answer to finish'); return; }
+      const err = call('attachPdf', id, from, to);
+      if (err) { toast(err); return; }
+      S.attached = true;
+      $('#attachImg').hidden = true;
+      $('#attachLabel').textContent = '📄 ' + name + ' · ' + (to > from ? 'pages ' + from + '–' + to : 'page ' + from);
+      $('#attach').hidden = false;
+      setMode(mode || 'ask', true);
+      if (text) send(text);
+      else { $('#input').focus(); toast('Type your question about these pages, then send'); }
+    },
     /** used by the tools page: start a new chat with this question */
     ask(text, mode) {
       if (S.busy) return;
@@ -289,6 +309,7 @@
     },
     back() {
       // Android back button. Return true if we handled it.
+      if (window.PdfUI && window.PdfUI.isOpen()) { window.PdfUI.back(); return true; }
       if (window.Tools && window.Tools.isOpen()) { window.Tools.close(); return true; }
       if (!$('#settings').hidden) { closeSettings(); return true; }
       if (!$('#drawer').hidden) { $('#drawer').hidden = true; return true; }
@@ -399,6 +420,7 @@
 
   function clearAttachUi() {
     S.attached = false; $('#attach').hidden = true; $('#attachImg').removeAttribute('src');
+    $('#attachImg').hidden = false; $('#attachLabel').textContent = 'Photo added';
   }
 
   function autoGrow() {
@@ -423,6 +445,9 @@
     $('#camBtn').onclick = () => { $('#photoSheet').hidden = false; };
     $('#takePhoto').onclick = () => { $('#photoSheet').hidden = true; call('attach', 'camera'); };
     $('#pickPhoto').onclick = () => { $('#photoSheet').hidden = true; call('attach', 'gallery'); };
+    $('#pickPdf').onclick = () => { $('#photoSheet').hidden = true; window.PdfUI.open(); window.PdfUI.add(); };
+    $('#myPdfs').onclick = () => { $('#photoSheet').hidden = true; window.PdfUI.open(); };
+    $('#drawerPdfs').onclick = () => { $('#drawer').hidden = true; window.PdfUI.open(); };
     $('#attachX').onclick = () => { call('clearAttach'); clearAttachUi(); };
     $('#micBtn').onclick = () => { $('#micBtn').classList.add('listening'); call('voice', S.settings.lang); };
     $('#input').addEventListener('input', autoGrow);

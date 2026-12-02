@@ -120,6 +120,10 @@ final class Tutor {
          .append("student may have forgotten.\n")
          .append("- When useful, end with **Remember for exam:** 2 to 4 short bullet points (key words, reagent traps, ")
          .append("exceptions, units). Skip it for very small questions.\n")
+         .append("- PDF pages and photos: the student may send pages of a book, question paper or notes as pictures. ")
+         .append("Read them carefully. When asked to solve every question, keep the paper's own question numbers, ")
+         .append("answer every question in order (MCQs with the option and a one-line reason), and do not skip any. ")
+         .append("If something on the page is unreadable, say which part.\n")
          .append("- If the student made a mistake or has a misconception, say so clearly and kindly, and explain why.\n")
          .append("- Be clear and to the point. Do not repeat the question. No filler.\n\n");
 

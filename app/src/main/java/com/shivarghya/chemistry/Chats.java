@@ -21,7 +21,8 @@ import java.util.List;
  * Chats are JSON files in the app's private folder; photos are JPEGs next to them.
  * Nothing leaves the phone except the question sent to Gemini.
  *
- * chat = {id, title, time, messages:[{role:"user"|"model", text, mode, marks, img, error, time}]}
+ * chat = {id, title, time, messages:[{role:"user"|"model", text, mode, marks, img, pdf:{id,name,from,to}, imgs:[pages],
+ *          error, time}]}
  */
 final class Chats {
     private final File dir, imgRoot;
@@ -128,7 +129,7 @@ final class Chats {
 
     /** Full-size photo for a message, or null. */
     File image(String chatId, String name) {
-        if (!validId(chatId) || name == null || !name.matches("p[0-9]+\\.jpg")) return null;
+        if (!validId(chatId) || name == null || !name.matches("p[0-9]+(_[0-9]+)?\\.jpg")) return null;
         File f = new File(new File(imgRoot, chatId), name);
         return f.exists() ? f : null;
     }
@@ -150,6 +151,13 @@ final class Chats {
             if (ms != null) {
                 for (int i = 0; i < ms.length(); i++) {
                     JSONObject m = ms.getJSONObject(i);
+                    JSONObject pdf = m.optJSONObject("pdf");
+                    if (pdf != null) {
+                        int f = pdf.optInt("from"), t = pdf.optInt("to");
+                        m.put("pdfLabel", pdf.optString("name") + " · " + (t > f ? "pages " + f + "–" + t : "page " + f));
+                        m.remove("pdf");
+                        m.remove("imgs");
+                    }
                     String img = m.optString("img", "");
                     if (img.isEmpty()) continue;
                     File t = thumb(c.optString("id"), img);

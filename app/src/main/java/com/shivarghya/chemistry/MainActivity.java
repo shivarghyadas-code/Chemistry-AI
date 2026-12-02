@@ -39,15 +39,19 @@ import java.util.concurrent.Executors;
  * This class is the bridge: Gemini calls, photos, voice, and saving chats on the phone.
  */
 public final class MainActivity extends Activity {
-    private static final int REQ_CAMERA = 1, REQ_GALLERY = 2, REQ_VOICE = 3;
+    private static final int REQ_CAMERA = 1, REQ_GALLERY = 2, REQ_VOICE = 3, REQ_PDF = 4;
     private static final int MAX_TURNS = 24, MAX_PHOTOS_SENT = 3;
 
     private WebView web;
     private Store store;
     private Chats chats;
+    private Pdfs pdfs;
+    /** pages picked from a PDF for the next question: {id, name, from, to} (1-based, inclusive) */
+    private volatile JSONObject pendingPdf;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final ExecutorService work = Executors.newSingleThreadExecutor();
     private final ExecutorService photos = Executors.newSingleThreadExecutor();
+    private final ExecutorService pdfWork = Executors.newSingleThreadExecutor();
 
     private volatile Gemini.Call current;
     private volatile boolean pageReady;
@@ -60,6 +64,7 @@ public final class MainActivity extends Activity {
         super.onCreate(saved);
         store = new Store(this);
         chats = new Chats(this);
+        pdfs = new Pdfs(this);
         boolean dark = "dark".equals(store.get("theme"));
 
         web = new WebView(this);
@@ -109,9 +114,14 @@ public final class MainActivity extends Activity {
         if (Intent.ACTION_PROCESS_TEXT.equals(a)) {
             CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_PROCESS_TEXT);
             if (t != null) js("App.setInput(" + q(t.toString()) + ")");
+        } else if (Intent.ACTION_VIEW.equals(a) && i.getData() != null) {
+            importPdf(i.getData(), false);     // "Open with Chemistry AI" from a file manager
         } else if (Intent.ACTION_SEND.equals(a)) {
             String type = i.getType();
-            if (type != null && type.startsWith("image/")) {
+            if ("application/pdf".equals(type)) {
+                Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
+                if (u != null) importPdf(u, false);
+            } else if (type != null && type.startsWith("image/")) {
                 Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM);
                 if (u != null) loadPhoto(u);
             } else {
@@ -188,6 +198,48 @@ public final class MainActivity extends Activity {
         });
     }
 
+    // ------------------------------------------------------------------ PDFs
+
+    private void importPdf(Uri uri, boolean fromPicker) {
+        js("App.onPdfProgress(0)");
+        pdfWork.execute(() -> {
+            try {
+                JSONObject e = pdfs.add(uri, fromPicker, pct -> js("App.onPdfProgress(" + pct + ")"));
+                js("App.onPdfAdded(" + q(e.toString()) + ")");
+            } catch (IOException | RuntimeException e) {
+                js("App.onPdfError(" + q(e.getMessage() == null ? "Could not open that PDF." : e.getMessage()) + ")");
+            }
+        });
+    }
+
+    /** Draws the picked PDF pages for the newest question into the chat's folder (only once). */
+    private void preparePdf(JSONObject chat) throws IOException, JSONException {
+        JSONArray ms = chat.getJSONArray("messages");
+        for (int k = ms.length() - 1; k >= 0; k--) {
+            JSONObject m = ms.getJSONObject(k);
+            if (!"user".equals(m.optString("role"))) continue;
+            JSONObject pdf = m.optJSONObject("pdf");
+            if (pdf == null || m.optJSONArray("imgs") != null) return;
+            String id = chat.getString("id"), pid = pdf.optString("id");
+            int from = pdf.optInt("from"), to = pdf.optInt("to");
+            File dir = chats.imageDir(id);
+            JSONArray names = new JSONArray();
+            long t = System.currentTimeMillis();
+            for (int pg = from; pg <= to; pg++) {
+                js("App.toast(" + q("Reading page " + pg + (to > from ? " (" + (pg - from + 1) + " of " + (to - from + 1) + ")" : "") + "…") + ")");
+                byte[] jpg = pdfs.page(pid, pg - 1, Pdfs.SEND_SIDE, 82);
+                String name = "p" + t + "_" + pg + ".jpg";
+                try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, name))) {
+                    out.write(jpg);
+                }
+                names.put(name);
+            }
+            m.put("imgs", names);
+            chats.save(chat);
+            return;
+        }
+    }
+
     // ------------------------------------------------------------------ asking the AI
 
     private static final String[] MODES = {"ask", "teach", "board", "react", "quiz", "check"};
@@ -208,6 +260,13 @@ public final class MainActivity extends Activity {
         for (int i = ms.length() - 1; i >= start; i--) {
             JSONObject m = ms.getJSONObject(i);
             if (!m.optString("img").isEmpty() && photosLeft > 0) { sendPhoto[i] = true; photosLeft--; }
+        }
+
+        // the newest PDF pages are sent again with every follow-up question in the chat
+        int pdfAt = -1;
+        for (int i = ms.length() - 1; i >= start && pdfAt < 0; i--) {
+            JSONArray im = ms.getJSONObject(i).optJSONArray("imgs");
+            if (im != null && im.length() > 0) pdfAt = i;
         }
 
         JSONArray out = new JSONArray();
@@ -234,8 +293,32 @@ public final class MainActivity extends Activity {
                         parts.put(new JSONObject().put("text", "[The student sent a photo here earlier.]"));
                     }
                 }
+                JSONObject pdf = m.optJSONObject("pdf");
+                if (pdf != null) {
+                    int pf = pdf.optInt("from"), pt = pdf.optInt("to");
+                    String which = (pt > pf ? "pages " + pf + "–" + pt : "page " + pf)
+                            + " of the PDF \"" + pdf.optString("name") + "\"";
+                    JSONArray imgs = m.optJSONArray("imgs");
+                    if (i == pdfAt && imgs != null) {
+                        for (int k = 0; k < imgs.length(); k++) {
+                            File f = chats.image(id, imgs.optString(k));
+                            if (f == null) continue;
+                            parts.put(new JSONObject().put("inlineData", new JSONObject().put("mimeType", "image/jpeg")
+                                    .put("data", Base64.encodeToString(Chats.readAll(f), Base64.NO_WRAP))));
+                        }
+                        parts.put(new JSONObject().put("text", "[The pictures above are " + which + ", in order.]"));
+                    } else {
+                        parts.put(new JSONObject().put("text", "[Earlier the student shared " + which + ".]"));
+                    }
+                }
                 String mode = m.optString("mode", "ask");
                 String text = m.optString("text").trim();
+                if (text.isEmpty() && pdf != null) {
+                    text = "check".equals(mode) ? "Check my answers on these pages."
+                            : "quiz".equals(mode) ? "Quiz me on these pages."
+                            : "teach".equals(mode) ? "Teach me what these pages cover."
+                            : "Solve every question on these pages, one by one, with full working.";
+                }
                 if (text.isEmpty()) {
                     text = "check".equals(mode) ? "Check my solution in the photo."
                             : "quiz".equals(mode) ? "Quiz me on the topic in the photo."
@@ -274,6 +357,7 @@ public final class MainActivity extends Activity {
             JSONObject reply = new JSONObject();
             StringBuilder notes = new StringBuilder();
             try {
+                preparePdf(chat);
                 JSONObject forAi = chat;
                 if (second) {
                     // the other AI sees the conversation up to the question, not the first AI's answer to it
@@ -448,10 +532,14 @@ public final class MainActivity extends Activity {
                     }
                 }
                 clearPending();
-                if (t.isEmpty() && m.optString("img").isEmpty()) return false;
+                JSONObject pdf = pendingPdf;
+                pendingPdf = null;
+                if (pdf != null) m.put("pdf", pdf);
+                if (t.isEmpty() && m.optString("img").isEmpty() && pdf == null) return false;
                 chat.getJSONArray("messages").put(m);
                 if (chat.optString("title").isEmpty()) {
-                    chat.put("title", t.isEmpty() ? "Photo question" : Chats.title(t));
+                    chat.put("title", !t.isEmpty() ? Chats.title(t) : pdf != null
+                            ? Chats.title(pdf.optString("name") + " p. " + pdf.optInt("from")) : "Photo question");
                 }
                 chat.put("time", System.currentTimeMillis());
             } catch (JSONException e) {
@@ -546,7 +634,66 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void clearAttach() { clearPending(); }
+        public void clearAttach() { clearPending(); pendingPdf = null; }
+
+        // ---------- PDFs
+        @JavascriptInterface
+        public void pickPdf() {
+            main.post(() -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/pdf")
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try {
+                    startActivityForResult(i, REQ_PDF);
+                } catch (ActivityNotFoundException e) {
+                    toast("No file app found to pick a PDF.");
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String listPdfs() { return pdfs.list().toString(); }
+
+        @JavascriptInterface
+        public void deletePdf(String id) { pdfWork.execute(() -> pdfs.delete(id)); }
+
+        /** Draws page (1-based) for the viewer; the picture comes back through App.onPdfPage. */
+        @JavascriptInterface
+        public void pdfPage(String id, int page) {
+            if (!Pdfs.validId(id)) return;
+            pdfWork.execute(() -> {
+                String err = "";
+                String url = "";
+                try {
+                    byte[] jpg = pdfs.page(id, page - 1, Pdfs.VIEW_SIDE, 78);
+                    url = "data:image/jpeg;base64," + Base64.encodeToString(jpg, Base64.NO_WRAP);
+                } catch (IOException | RuntimeException e) {
+                    err = e.getMessage() == null ? "Could not draw this page." : e.getMessage();
+                } catch (OutOfMemoryError e) {
+                    err = "This page is too big to draw.";
+                }
+                js("App.onPdfPage(" + q(id) + "," + page + "," + q(url) + "," + q(err) + ")");
+            });
+        }
+
+        /** Picks pages from..to (1-based) of a PDF for the next question. Returns "" or an error message. */
+        @JavascriptInterface
+        public String attachPdf(String id, int from, int to) {
+            JSONObject e = Pdfs.validId(id) ? pdfs.get(id) : null;
+            if (e == null) return "This PDF is not in your list any more.";
+            int n = e.optInt("pages");
+            if (from < 1 || to < from || to > n) return "Choose pages between 1 and " + n + ".";
+            if (to - from + 1 > Pdfs.MAX_PAGES_PER_QUESTION) {
+                return "Pick at most " + Pdfs.MAX_PAGES_PER_QUESTION + " pages at a time.";
+            }
+            try {
+                pendingPdf = new JSONObject().put("id", id).put("name", e.optString("name")).put("from", from).put("to", to);
+            } catch (JSONException ex) {
+                return "Could not pick those pages.";
+            }
+            clearPending();   // a PDF replaces a photo
+            return "";
+        }
 
         @JavascriptInterface
         public void voice(String lang) {
@@ -625,6 +772,8 @@ public final class MainActivity extends Activity {
             else toast("The camera did not return a photo. Try again.");
         } else if (req == REQ_GALLERY && data != null && data.getData() != null) {
             loadPhoto(data.getData());
+        } else if (req == REQ_PDF && data != null && data.getData() != null) {
+            importPdf(data.getData(), true);
         }
     }
 
@@ -643,6 +792,8 @@ public final class MainActivity extends Activity {
         if (c != null) c.cancel();
         work.shutdownNow();
         photos.shutdownNow();
+        pdfWork.shutdownNow();
+        pdfs.close();
         if (web != null) {
             web.removeJavascriptInterface("PA");
             web.destroy();
