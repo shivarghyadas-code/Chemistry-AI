@@ -7,18 +7,66 @@
   // Placeholders use "§" so Markdown leaves them alone.
   const PH = (k, i) => '§' + k + i + '§';
 
+  const KATEX_OPTS = {
+    throwOnError: true, strict: 'ignore', trust: false, output: 'html', maxExpand: 500,
+    macros: { '\\degree': '^\\circ', '\\ohm': '\\Omega', '\\micro': '\\mu', '\\deg': '^\\circ' }
+  };
+
+  /**
+   * Fixes the LaTeX slips AIs often make, e.g. \text{H_2O} (a subscript is not allowed inside \text),
+   * \ce without braces, or an unclosed brace.
+   */
+  function repairTex(tex) {
+    let t = tex;
+    // \text{H_2O}, \text{SO_4^{2-}}, \mathrm{...}: formulas written as text -> mhchem
+    t = t.replace(/\\(?:text|textrm|textbf|mbox)\{([^{}]*(?:\{[^{}]*\}[^{}]*)*)\}/g, (m, inner) =>
+      /[_^]/.test(inner) ? '\\ce{' + inner + '}' : m);
+    // unbalanced braces: close or drop extras
+    let depth = 0;
+    let out = '';
+    for (const ch of t) {
+      if (ch === '{') depth++;
+      if (ch === '}') { if (depth === 0) continue; depth--; }
+      out += ch;
+    }
+    return out + '}'.repeat(depth);
+  }
+
+  const SUB = '₀₁₂₃₄₅₆₇₈₉', SUP = { 0: '⁰', 1: '¹', 2: '²', 3: '³', 4: '⁴', 5: '⁵', 6: '⁶', 7: '⁷', 8: '⁸', 9: '⁹', '+': '⁺', '-': '⁻' };
+  const SYM = { to: '→', rightarrow: '→', longrightarrow: '→', leftarrow: '←', rightleftharpoons: '⇌', leftrightarrow: '↔',
+    times: '×', cdot: '·', circ: '°', degree: '°', Delta: 'Δ', delta: 'δ', alpha: 'α', beta: 'β', gamma: 'γ', pi: 'π',
+    sigma: 'σ', mu: 'μ', lambda: 'λ', nu: 'ν', theta: 'θ', Omega: 'Ω', approx: '≈', le: '≤', ge: '≥', neq: '≠', pm: '±',
+    infty: '∞', propto: '∝', uparrow: '↑', downarrow: '↓' };
+
+  /** Last resort: show the formula as readable plain text instead of red code. */
+  function plainTex(tex) {
+    let t = tex
+      .replace(/\\(?:ce|text|textrm|textbf|mathrm|mathbf|mbox|operatorname)\s*\{([^{}]*)\}/g, '$1')
+      .replace(/\\frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, '($1)/($2)')
+      .replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)')
+      .replace(/\\([A-Za-z]+)/g, (m, w) => (SYM[w] != null ? SYM[w] : ''))
+      .replace(/->/g, '→').replace(/<=>/g, '⇌')
+      .replace(/_\{?([0-9]+)\}?/g, (m, d) => d.replace(/\d/g, (c) => SUB[+c]))
+      .replace(/\^\{?([0-9]*[+-]?)\}?/g, (m, d) => d.replace(/./g, (c) => SUP[c] || c))
+      .replace(/[{}]/g, '').replace(/\\[,;: ]/g, ' ').replace(/~/g, ' ');
+    // in mhchem, digits after letters are subscripts: H2O -> H₂O
+    t = t.replace(/([A-Za-z)\]])(\d+)/g, (m, a, d) => a + d.replace(/\d/g, (c) => SUB[+c]));
+    const s = document.createElement('span');
+    s.className = 'math-soft';
+    s.textContent = t.trim();
+    return s.outerHTML;
+  }
+
   function renderTex(tex, display) {
+    const opts = Object.assign({ displayMode: display }, KATEX_OPTS);
+    tex = tex.replace(/\\ce\s+([A-Za-z0-9()_^+-]+)/g, '\\ce{$1}');   // \ce H2O -> \ce{H2O}
     try {
-      return katex.renderToString(tex, {
-        displayMode: display, throwOnError: false, strict: 'ignore', trust: false,
-        output: 'html', maxExpand: 500,
-        macros: { '\\degree': '^\\circ', '\\ohm': '\\Omega', '\\micro': '\\mu', '\\deg': '^\\circ' }
-      });
+      return katex.renderToString(tex, opts);
+    } catch (e) { /* try to repair below */ }
+    try {
+      return katex.renderToString(repairTex(tex), opts);
     } catch (e) {
-      const s = document.createElement('span');
-      s.className = 'math-err';
-      s.textContent = tex;
-      return s.outerHTML;
+      return plainTex(tex);
     }
   }
 

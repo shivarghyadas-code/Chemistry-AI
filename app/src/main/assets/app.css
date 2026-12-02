@@ -121,6 +121,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .mol.bad small { color: #888; font-size: .75em; }
 .md .drawing { color: var(--muted); font-style: italic; font-size: .9em; }
 .md .math-err { color: var(--bad); font-family: monospace; font-size: .9em; }
+.md .math-soft { font-family: "Times New Roman", serif; font-size: 1.05em; }
 
 .typing { display: inline-flex; gap: 4px; padding: 12px 0 6px; }
 .typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--brand); opacity: .35;
