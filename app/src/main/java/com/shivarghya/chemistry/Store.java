@@ -48,7 +48,7 @@ final class Store {
         return k.substring(0, 4) + "…" + k.substring(k.length() - 4);
     }
 
-    /** lang = en | bn, level = board | jee, theme = light | dark, size = s | m | l,
+    /** lang = en | bn, level = board | jee | ug | pg, theme = light | dark, size = s | m | l,
      *  ai = claude | gemini | both, first = claude | gemini, cmodel = haiku | sonnet | opus */
     String get(String name) {
         switch (name) {

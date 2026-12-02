@@ -1,17 +1,19 @@
 # Chemistry AI
 
-A private chemistry teacher for an Android phone (made for an Oppo F31 Pro). It covers WBCHSE Class 11–12 chemistry and JEE Main, answers with Anthropic's Claude (your own API key) or Google's free Gemini, and works without an account or login.
+A private chemistry teacher for an Android phone (made for an Oppo F31 Pro). It teaches chemistry from WBCHSE Class 11–12 and JEE/NEET up to BSc, BTech (engineering chemistry) and MSc (CSIR-NET, GATE, IIT-JAM), answers with Anthropic's Claude (your own API key) or Google's free Gemini, and works without an account or login.
 
 ## What it does
 - **Ask**: type, speak (🎤) or photograph (📷) any chemistry question. Numericals come back as *Given → To find → Formula → Solution → Answer → Check*, with units at every step.
+- **Teach me**: a one-to-one lesson on any topic — intuition, laws, worked examples, exceptions — with a check question after each part.
 - **Reactions**: conversions ("convert X to Y"), "identify A, B, C" chains and name reactions — balanced equations with reagents over the arrow and conditions under it, the name of every compound, and the structures drawn.
-- **Board answer**: pick 1–5 marks and get the answer an examiner wants, with key words in bold and a list of where each mark comes from.
-- **Quiz me**: pick a chapter. It asks one question at a time, marks your answer, explains mistakes and keeps score.
+- **Exam answer**: pick 1–5 marks and get the answer an examiner wants (WBCHSE board, or BSc/BTech/MSc university exams), with key words in bold and a list of where each mark comes from.
+- **Quiz me**: pick a topic (the list follows your level). It asks one question at a time, marks your answer, explains mistakes and keeps score.
 - **Check my work**: photograph your own written answer. It marks each line ✓/✗ (unbalanced equations, missing conditions, wrong structures…), gives the marks you'd get and shows the correct answer.
 - Proper chemical equations ($\ce{}$ via KaTeX + mhchem), **real skeletal structures** drawn from SMILES (SmilesDrawer), and labelled diagrams (mechanisms, complexes, graphs, cells).
 - **Periodic table** (offline): tap any element for its atomic mass, group/period/block and electronic configuration (NCERT values, including Cr, Cu, Gd and the other exceptions), plus *Ask about this element*.
 - **Molar mass calculator** (offline): CuSO4.5H2O, K4[Fe(CN)6], Ca3(PO4)2 … with % by mass and the working; *Exam* values (Cl = 35.5, Cu = 63.5) or exact values.
-- **বাংলা** answers (formulas, reagents and terms stay in English), **WBCHSE Board** or **JEE Main** level, light/dark mode, three text sizes.
+- **Constants** (offline): R, F, Nₐ, h, k_B… and unit conversions (eV, cm⁻¹, L atm, cal).
+- Four levels — **Class 11–12**, **JEE / NEET**, **BSc / BTech**, **MSc** — **বাংলা** answers (formulas, reagents and terms stay in English), light/dark mode, three text sizes.
 - Share a question to the app from WhatsApp, Gallery or a PDF, or select text anywhere and pick **Chemistry AI**.
 
 ## Private

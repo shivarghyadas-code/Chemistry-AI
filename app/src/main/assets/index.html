@@ -38,19 +38,23 @@
   <main id="feed">
     <section id="welcome">
       <h1>Your private chemistry teacher</h1>
-      <p class="lead">Ask anything from Class 11–12 chemistry. Type it, say it, or snap a photo of the question.</p>
+      <p class="lead">Class 11 to BSc, BTech and MSc chemistry. Type your question, say it, or snap a photo of it.</p>
       <div class="starters">
+        <button class="starter" data-mode="teach" data-q="Teach me Chemical Kinetics.">
+          <b>Teach me</b><span>Chemical Kinetics, like a tuition class</span></button>
         <button class="starter" data-mode="react" data-q="Convert ethanal to propan-2-ol.">
           <b>Conversion</b><span>Ethanal → propan-2-ol, with structures</span></button>
         <button class="starter" data-mode="board" data-marks="3" data-q="What is lanthanoid contraction? Write its causes and consequences.">
-          <b>Board answer</b><span>Lanthanoid contraction, for 3 marks</span></button>
+          <b>Exam answer</b><span>Lanthanoid contraction, for 3 marks</span></button>
         <button class="starter" data-mode="ask" data-q="Calculate the emf of the cell Zn | Zn2+ (0.001 M) || Cu2+ (0.1 M) | Cu at 298 K. E° cell = 1.10 V.">
           <b>Numerical</b><span>Nernst equation, step by step</span></button>
+        <button class="starter" data-mode="react" data-q="Explain the mechanism of SN1 and SN2 reactions of 2-bromobutane, with the stereochemistry of the products.">
+          <b>Mechanism</b><span>SN1 vs SN2, with stereochemistry</span></button>
         <button class="starter" data-mode="quiz" data-q="Quiz me on Coordination Compounds.">
           <b>Quiz me</b><span>Coordination Compounds, one at a time</span></button>
       </div>
       <p class="hint">📷 Tap the camera to solve a question from your book, or pick <b>Check my work</b> and photograph your own answer.
-        <br>🧮 Tap the <b>periodic table</b> button at the top for element facts and a molar mass calculator — they work offline.</p>
+        <br>🧮 Tap the <b>periodic table</b> button at the top for element facts, a molar mass calculator and constants — they work offline.</p>
     </section>
     <div id="msgs"></div>
   </main>
@@ -58,7 +62,8 @@
   <footer id="composer">
     <div id="modes" role="tablist">
       <button class="mode on" data-mode="ask">Ask</button>
-      <button class="mode" data-mode="board">Board answer</button>
+      <button class="mode" data-mode="teach">Teach me</button>
+      <button class="mode" data-mode="board">Exam answer</button>
       <button class="mode" data-mode="react">Reactions</button>
       <button class="mode" data-mode="quiz">Quiz me</button>
       <button class="mode" data-mode="check">Check my work</button>
@@ -186,11 +191,16 @@
 
     <section class="card">
       <h3>Level</h3>
-      <div class="seg" data-setting="level">
-        <button data-v="board">WBCHSE Board</button>
-        <button data-v="jee">JEE Main</button>
+      <div class="seg grid2" data-setting="level">
+        <button data-v="board">Class 11–12</button>
+        <button data-v="jee">JEE / NEET</button>
+        <button data-v="ug">BSc / BTech</button>
+        <button data-v="pg">MSc</button>
       </div>
-      <p class="small">Board: answers written the way examiners want them. JEE: deeper problems, shortcuts and traps.</p>
+      <p class="small">Class 11–12: WBCHSE board answers the way examiners want. JEE / NEET: reactivity orders, shortcuts
+        and traps. BSc / BTech: university and engineering chemistry, mechanisms, spectroscopy. MSc (also NET, GATE,
+        JAM): full depth and derivations. The topic list in Teach me and Quiz me follows this level. You can still ask a
+        question from any level.</p>
     </section>
 
     <section class="card">
@@ -227,6 +237,7 @@
     <div class="seg" id="toolTabs">
       <button data-v="pt" class="on">Periodic table</button>
       <button data-v="mm">Molar mass</button>
+      <button data-v="k">Constants</button>
     </div>
   </header>
   <div class="page-body">
@@ -235,6 +246,21 @@
       <div class="pt-legend"><span class="b-s">s-block</span><span class="b-p">p-block</span><span class="b-d">d-block</span><span class="b-f">f-block</span><span class="radio-key">radioactive only</span></div>
       <section class="card pt-info" id="ptInfo" hidden></section>
       <p class="small center" id="ptHint">Tap any element.</p>
+    </div>
+    <div id="kPane" hidden>
+      <section class="card">
+        <h3>Physical constants</h3>
+        <table class="k-table" id="kConst"></table>
+        <p class="small">Exact values are SI 2019 definitions; others are CODATA 2018.</p>
+      </section>
+      <section class="card">
+        <h3>Useful values at 298 K</h3>
+        <table class="k-table" id="kRoom"></table>
+      </section>
+      <section class="card">
+        <h3>Unit conversions</h3>
+        <table class="k-table" id="kConv"></table>
+      </section>
     </div>
     <div id="mmPane" hidden>
       <section class="card">

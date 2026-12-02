@@ -5,17 +5,49 @@
   const $$ = (s) => Array.from(document.querySelectorAll(s));
   const PA = window.PA || window.MockPA;   // MockPA is only used when testing in a browser
 
-  const CHAPTERS = [
-    'Solutions', 'Electrochemistry', 'Chemical Kinetics', 'd- and f-Block Elements', 'Coordination Compounds',
-    'Haloalkanes & Haloarenes', 'Alcohols, Phenols & Ethers', 'Aldehydes, Ketones & Carboxylic Acids', 'Amines',
-    'Biomolecules', 'Name Reactions', 'Organic Conversions'
-  ];
-  const MODE_TAG = { ask: '', board: 'Board answer', react: 'Reactions', quiz: 'Quiz', check: 'Check my work' };
+  const TOPICS = {
+    board: [
+      'Some Basic Concepts of Chemistry', 'Structure of Atom', 'Classification of Elements & Periodicity',
+      'Chemical Bonding & Molecular Structure', 'Thermodynamics', 'Equilibrium', 'Redox Reactions',
+      'Organic Chemistry: Basic Principles', 'Hydrocarbons',
+      'Solutions', 'Electrochemistry', 'Chemical Kinetics', 'd- and f-Block Elements', 'Coordination Compounds',
+      'Haloalkanes & Haloarenes', 'Alcohols, Phenols & Ethers', 'Aldehydes, Ketones & Carboxylic Acids', 'Amines',
+      'Biomolecules', 'Name Reactions', 'Organic Conversions'
+    ],
+    jee: [
+      'Mole Concept', 'Atomic Structure', 'Periodic Properties', 'Chemical Bonding', 'Thermodynamics & Thermochemistry',
+      'Chemical Equilibrium', 'Ionic Equilibrium', 'Redox & Volumetric Analysis', 'Solutions', 'Electrochemistry',
+      'Chemical Kinetics', 'General Organic Chemistry (GOC)', 'Isomerism', 'Hydrocarbons', 'Haloalkanes & Haloarenes',
+      'Alcohols, Phenols & Ethers', 'Aldehydes & Ketones', 'Carboxylic Acids & Derivatives', 'Amines', 'Biomolecules',
+      'p-Block Elements', 'd- and f-Block Elements', 'Coordination Compounds', 'Salt Analysis', 'Practical Organic Chemistry'
+    ],
+    ug: [
+      'Atomic Structure & Quantum Mechanics', 'Chemical Bonding & MOT', 'Acids & Bases (HSAB)', 'Redox & Electrochemistry',
+      'Chemical Thermodynamics', 'Chemical Kinetics & Catalysis', 'Phase Equilibria (Phase Rule)',
+      'Solutions & Colligative Properties', 'Surface & Colloid Chemistry', 'Spectroscopy (UV, IR, NMR, Mass)',
+      'Stereochemistry', 'Reaction Mechanisms', 'Reactive Intermediates', 'Aromaticity', 'Carbonyl Chemistry',
+      'Pericyclic Reactions', 'Carbohydrates', 'Amino Acids & Proteins', 'Heterocyclic Compounds',
+      'Coordination Chemistry (CFT)', 'Organometallics', 'Main-Group Chemistry', 'Lanthanides & Actinides',
+      'Analytical Chemistry', 'Polymers', 'Water Technology', 'Corrosion', 'Fuels & Combustion',
+      'Batteries & Fuel Cells', 'Green Chemistry'
+    ],
+    pg: [
+      'Quantum Chemistry', 'Group Theory & Symmetry', 'Molecular Spectroscopy', 'Statistical Thermodynamics',
+      'Chemical Dynamics', 'Advanced Electrochemistry', 'Solid State Chemistry', 'Electronic Spectra & Term Symbols',
+      'Reaction Mechanisms of Complexes', 'Organometallics & Catalysis', 'Bioinorganic Chemistry', 'Nuclear Chemistry',
+      'Advanced Stereochemistry', 'Pericyclic Reactions & FMO', 'Photochemistry', 'Reagents in Organic Synthesis',
+      'Retrosynthesis', 'Asymmetric Synthesis', 'Molecular Rearrangements', 'Natural Products',
+      'Structure Elucidation (Combined Spectra)', 'Supramolecular Chemistry'
+    ]
+  };
+  const LEVEL_SHORT = { board: 'Class 11–12', jee: 'JEE / NEET', ug: 'BSc / BTech', pg: 'MSc' };
+  const MODE_TAG = { ask: '', teach: 'Teach me', board: 'Exam answer', react: 'Reactions', quiz: 'Quiz', check: 'Check my work' };
   const PLACE = {
     ask: 'Ask a question…',
+    teach: 'Which topic should I teach you?',
     board: 'Which question should I answer for the exam?',
     react: 'A reaction, a conversion, or "identify A, B, C"…',
-    quiz: 'Pick a chapter, or type your answer…',
+    quiz: 'Pick a topic, or type your answer…',
     check: 'Add a photo of your solution, then send'
   };
 
@@ -53,7 +85,7 @@
     const cname = 'Claude ' + ({ haiku: 'Haiku', sonnet: 'Sonnet', opus: 'Opus' }[S.settings.cmodel] || '');
     const ai = S.settings.ai === 'claude' ? cname : S.settings.ai === 'both'
       ? (S.settings.first === 'gemini' ? 'Gemini + Claude' : 'Claude + Gemini') : 'Gemini';
-    $('#levelLabel').textContent = (S.settings.level === 'jee' ? 'JEE' : 'WBCHSE')
+    $('#levelLabel').textContent = (LEVEL_SHORT[S.settings.level] || 'Class 11–12')
       + (S.settings.lang === 'bn' ? ' · বাংলা' : '') + ' · ' + ai;
     $('#firstRow').hidden = S.settings.ai !== 'both';
     $('#aiNote').textContent = S.settings.ai === 'claude'
@@ -65,7 +97,7 @@
     $('#cmodelNote').textContent = {
       haiku: 'Haiku: cheapest and fastest. Good for quick doubts and quizzes.',
       sonnet: 'Sonnet: best value. Strong at organic mechanisms, conversions and numericals.',
-      opus: 'Opus: strongest and about twice the price of Sonnet. For the hardest organic chains and JEE problems.'
+      opus: 'Opus: strongest and about twice the price of Sonnet. For the hardest JEE, BSc and MSc problems.'
     }[S.settings.cmodel] || '';
     $$('.key-card').forEach((c) => c.classList.toggle('off', S.settings.ai !== 'both' && c.dataset.ai !== S.settings.ai));
     $$('.seg[data-setting]').forEach((seg) => {
@@ -319,12 +351,20 @@
     S.mode = m;
     $$('.mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
     $('#marksRow').hidden = m !== 'board';
-    $('#chapters').hidden = !(m === 'quiz' && !quizRunning());
+    $('#chapters').hidden = !((m === 'quiz' || m === 'teach') && !modeRunning(m));
     $('#input').placeholder = PLACE[m];
     if (m === 'check' && !S.attached && !quiet) $('#photoSheet').hidden = false;
   }
-  function quizRunning() {
-    return S.msgs.some((x) => x.role === 'user' && x.mode === 'quiz');
+  function modeRunning(m) {
+    return S.msgs.some((x) => x.role === 'user' && x.mode === m);
+  }
+  function buildTopics() {
+    const chips = $('#chapters'); chips.innerHTML = '';
+    (TOPICS[S.settings.level] || TOPICS.board).forEach((c) => {
+      const b = document.createElement('button'); b.className = 'chap'; b.textContent = c;
+      b.onclick = () => send((S.mode === 'teach' ? 'Teach me ' : 'Quiz me on ') + c + '.');
+      chips.appendChild(b);
+    });
   }
   function setMarks(n) {
     S.marks = n;
@@ -373,12 +413,7 @@
     S.keys = { claude: !!st.hasClaude, gemini: !!st.hasGemini };
     applyLook();
 
-    const chips = $('#chapters');
-    CHAPTERS.forEach((c) => {
-      const b = document.createElement('button'); b.className = 'chap'; b.textContent = c;
-      b.onclick = () => send('Quiz me on ' + c + '.');
-      chips.appendChild(b);
-    });
+    buildTopics();
 
     $('#menuBtn').onclick = showChats;
     $('#newBtn').onclick = newChat; $('#newBtn2').onclick = newChat;
@@ -412,6 +447,7 @@
       b.onclick = () => {
         S.settings[seg.dataset.setting] = b.dataset.v;
         call('setSetting', seg.dataset.setting, b.dataset.v);
+        if (seg.dataset.setting === 'level') buildTopics();
         applyLook();
         refreshReady();
       };
