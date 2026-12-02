@@ -301,3 +301,12 @@ html.dark .b-d { background: #9cc3f5; } html.dark .b-f { background: #95e6b2; }
 .pdf-chip { background: var(--brand-soft); color: var(--brand); border-radius: 12px; padding: 6px 10px; font-size: .82em;
   margin-bottom: 6px; max-width: 85%; word-break: break-word; }
 .drawer-head { gap: 6px; }
+.pdf-big { display: flex; flex-direction: column; align-items: flex-start; text-align: left; width: 100%;
+  padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.pdf-big b { font-size: 1em; }
+.pdf-big small { color: var(--muted); font-size: .78em; margin-top: 2px; }
+.pdf-big.pdf-act[data-mode="check"] { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+.pdf-big.pdf-act[data-mode="check"] small { color: var(--brand-ink); opacity: .85; }
+.pdf-more { margin-top: 8px; font-size: .9em; }
+.pdf-more summary { color: var(--brand); font-weight: 600; padding: 4px 0; }
+#pdfViewer .pdf-pick { margin: 0 0 12px; }

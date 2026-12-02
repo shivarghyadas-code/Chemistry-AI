@@ -1,11 +1,11 @@
-/* Chemistry AI — My PDFs: a list of the student's PDFs (up to 1 GB each) and a page viewer.
-   Pages are drawn by the phone; only the pages picked here are sent to the AI with the question. */
+/* Chemistry AI — uploaded PDFs: answer sheets to be checked, question papers, any question (up to 1 GB each).
+   Pages are drawn by the phone; the whole PDF (up to 30 pages) or the pages picked here go with the question. */
 (function () {
   'use strict';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const PA = () => window.PA || window.MockPA;
-  const MAX_PAGES = 10;
+  const MAX_PAGES = 30;
 
   const V = { list: [], doc: null, page: 1, want: 0, importing: false };
 
@@ -26,11 +26,11 @@
     $('#pdfViewer').hidden = true;
     $('#pdfLib').hidden = false;
     $('#pdfAdd').hidden = false;
-    $('#pdfTitle').textContent = 'My PDFs';
+    $('#pdfTitle').textContent = 'My uploaded PDFs';
     const box = $('#pdfList');
     box.innerHTML = '';
     if (!V.list.length) {
-      box.innerHTML = '<p class="small center pdf-empty">No PDFs yet. Add a book, a question paper or your notes.</p>';
+      box.innerHTML = '<p class="small center pdf-empty">No PDFs yet. Upload your answer sheet or a question PDF.</p>';
     }
     V.list.forEach((d) => {
       const row = document.createElement('div');
@@ -51,7 +51,7 @@
         call('deletePdf', d.id);
         V.list = V.list.filter((x) => x.id !== d.id);
         row.remove();
-        window.App.toast('Removed from My PDFs');
+        window.App.toast('Removed');
       };
       box.appendChild(row);
     });
@@ -86,7 +86,7 @@
     $('#pdfProgress').hidden = true;
     let d;
     try { d = JSON.parse(json); } catch (e) { return; }
-    window.App.toast('Added: ' + d.name + ' (' + d.pages + ' pages)');
+    window.App.toast('Uploaded: ' + d.name + ' (' + d.pages + (d.pages === 1 ? ' page)' : ' pages)'));
     $('#pdfPage').hidden = false;
     load();
     openDoc(d);
@@ -106,7 +106,9 @@
     $('#pdfTitle').textContent = d.name;
     $('#pdfCount').textContent = '/ ' + d.pages;
     $('#pdfGo').max = d.pages;
+    $('#pdfMore').open = d.pages > MAX_PAGES;
     go(1);
+    whole();
   }
   function clamp(n) { return Math.max(1, Math.min(V.doc.pages, n | 0)); }
   function go(n) {
@@ -114,8 +116,6 @@
     V.page = clamp(n);
     V.want = V.page;
     $('#pdfGo').value = V.page;
-    $('#pdfFrom').value = V.page;
-    $('#pdfTo').value = V.page;
     $('#pdfImgBox').classList.add('loading');
     $('#pdfErr').hidden = true;
     call('pdfPage', V.doc.id, V.page);
@@ -132,6 +132,12 @@
     $('#pdfImg').src = url;
   }
 
+  /** default: the whole PDF (or its first 30 pages) */
+  function whole() {
+    $('#pdfFrom').value = 1;
+    $('#pdfTo').value = Math.min(V.doc.pages, MAX_PAGES);
+    selInfo();
+  }
   function range() {
     let f = clamp(+$('#pdfFrom').value || V.page), t = clamp(+$('#pdfTo').value || f);
     if (t < f) [f, t] = [t, f];
@@ -141,16 +147,20 @@
     if (!V.doc) return;
     const [f, t] = range(), n = t - f + 1;
     const el = $('#pdfSelInfo');
+    const all = f === 1 && t === V.doc.pages;
     el.textContent = n > MAX_PAGES
-      ? 'Too many: pick at most ' + MAX_PAGES + ' pages at a time.'
-      : (n === 1 ? 'Page ' + f : 'Pages ' + f + '–' + t + ' (' + n + ' pages)') + ' will be sent with your question.';
+      ? 'Too many: up to ' + MAX_PAGES + ' pages can be sent at once. Pick the pages below.'
+      : all ? (n === 1 ? 'The whole PDF (1 page) will be sent.' : 'The whole PDF (' + n + ' pages) will be sent.')
+        : (n === 1 ? 'Only page ' + f : 'Pages ' + f + '–' + t + ' (' + n + ' pages)') + ' will be sent.'
+          + (V.doc.pages > MAX_PAGES && f === 1 && t === MAX_PAGES ? ' This PDF has ' + V.doc.pages + ' pages; up to '
+          + MAX_PAGES + ' go at once — ask again with the next pages.' : '');
     el.classList.toggle('bad', n > MAX_PAGES);
   }
 
   /** Picks the pages and either asks right away (text given) or puts them in the question box. */
   function use(mode, text) {
     const [f, t] = range();
-    if (t - f + 1 > MAX_PAGES) { window.App.toast('Pick at most ' + MAX_PAGES + ' pages at a time'); return; }
+    if (t - f + 1 > MAX_PAGES) { window.App.toast('Up to ' + MAX_PAGES + ' pages at once — pick fewer pages'); return; }
     close();
     window.App.usePdf(V.doc.id, V.doc.name, f, t, mode, text);
   }
@@ -165,12 +175,7 @@
     $('#pdfFrom').addEventListener('input', selInfo);
     $('#pdfTo').addEventListener('input', selInfo);
     $('#pdfThis').onclick = () => { $('#pdfFrom').value = V.page; $('#pdfTo').value = V.page; selInfo(); };
-    $('#pdfNext5').onclick = () => {
-      $('#pdfFrom').value = V.page; $('#pdfTo').value = clamp(V.page + 4); selInfo();
-    };
-    $('#pdfNext10').onclick = () => {
-      $('#pdfFrom').value = V.page; $('#pdfTo').value = clamp(V.page + MAX_PAGES - 1); selInfo();
-    };
+    $('#pdfAll').onclick = whole;
     document.querySelectorAll('.pdf-act').forEach((b) => {
       b.onclick = () => use(b.dataset.mode, b.dataset.q || '');
     });

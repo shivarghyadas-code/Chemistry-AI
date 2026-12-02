@@ -41,14 +41,14 @@
     ]
   };
   const LEVEL_SHORT = { board: 'Class 11–12', jee: 'JEE / NEET', ug: 'BSc / BTech', pg: 'MSc' };
-  const MODE_TAG = { ask: '', teach: 'Teach me', board: 'Exam answer', react: 'Reactions', quiz: 'Quiz', check: 'Check my work' };
+  const MODE_TAG = { ask: '', teach: 'Teach me', board: 'Exam answer', react: 'Reactions', quiz: 'Quiz', check: 'Check my answer sheet' };
   const PLACE = {
     ask: 'Ask a question…',
     teach: 'Which topic should I teach you?',
     board: 'Which question should I answer for the exam?',
     react: 'A reaction, a conversion, or "identify A, B, C"…',
     quiz: 'Pick a topic, or type your answer…',
-    check: 'Add a photo of your solution, then send'
+    check: 'Add a photo or PDF of your answer sheet, then send'
   };
 
   const S = {
@@ -211,12 +211,12 @@
     if (S.busy) { call('stop'); return; }
     let text = (textOverride != null ? textOverride : $('#input').value).trim();
     if (!text && !S.attached) {
-      toast(S.mode === 'check' ? 'Add a photo of your solution first' : 'Type a question first');
+      toast(S.mode === 'check' ? 'Add a photo or PDF of your answer sheet first (📷)' : 'Type a question first');
       return;
     }
     if (!S.hasKey) { openSettings(); toast('Add your AI key first'); return; }
     if (S.mode === 'check' && !S.attached && text.length < 40) {
-      toast('Add a photo of your written solution (📷), or type your full solution');
+      toast('Add a photo or PDF of your answer sheet (📷), or type your full answer');
       return;
     }
     const ok = call('send', S.chatId || '', text, S.mode, S.mode === 'board' ? S.marks : 0);
@@ -298,7 +298,7 @@
       $('#attach').hidden = false;
       setMode(mode || 'ask', true);
       if (text) send(text);
-      else { $('#input').focus(); toast('Type your question about these pages, then send'); }
+      else { $('#input').focus(); toast('Type your question about this PDF, then send'); }
     },
     /** used by the tools page: start a new chat with this question */
     ask(text, mode) {

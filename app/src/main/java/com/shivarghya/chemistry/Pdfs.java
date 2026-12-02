@@ -24,7 +24,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * The student's PDF books and papers (up to 1 GB each), kept on the phone.
+ * The student's PDFs (answer sheets, question papers, any question), up to 1 GB each, kept on the phone.
  * A PDF picked with the file picker stays where it is (the app keeps permission to read it), so a 1 GB book
  * does not use 1 GB more space. A PDF shared from another app is copied into the app's private folder.
  * Pages are drawn on the phone with Android's PdfRenderer; only the pages the student picks are sent to the AI,
@@ -34,8 +34,13 @@ import java.nio.charset.StandardCharsets;
  */
 final class Pdfs {
     static final long MAX_BYTES = 1024L * 1024 * 1024;   // 1 GB
-    static final int MAX_PAGES_PER_QUESTION = 10;
-    static final int SEND_SIDE = 1568, VIEW_SIDE = 1100;
+    /** a whole answer sheet (up to 30 pages) can be sent at once */
+    static final int MAX_PAGES_PER_QUESTION = 30;
+    static final int VIEW_SIDE = 1100;
+
+    /** Sharper pictures for a few pages, smaller ones for many, so the request stays well under the AI's size limit. */
+    static int sendSide(int pages) { return pages <= 10 ? 1568 : pages <= 20 ? 1400 : 1250; }
+    static int sendQuality(int pages) { return pages <= 10 ? 82 : pages <= 20 ? 78 : 74; }
 
     interface Progress { void at(int percent); }
 

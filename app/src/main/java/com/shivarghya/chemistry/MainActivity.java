@@ -225,9 +225,10 @@ public final class MainActivity extends Activity {
             File dir = chats.imageDir(id);
             JSONArray names = new JSONArray();
             long t = System.currentTimeMillis();
+            int count = to - from + 1, side = Pdfs.sendSide(count), quality = Pdfs.sendQuality(count);
             for (int pg = from; pg <= to; pg++) {
                 js("App.toast(" + q("Reading page " + pg + (to > from ? " (" + (pg - from + 1) + " of " + (to - from + 1) + ")" : "") + "…") + ")");
-                byte[] jpg = pdfs.page(pid, pg - 1, Pdfs.SEND_SIDE, 82);
+                byte[] jpg = pdfs.page(pid, pg - 1, side, quality);
                 String name = "p" + t + "_" + pg + ".jpg";
                 try (java.io.FileOutputStream out = new java.io.FileOutputStream(new File(dir, name))) {
                     out.write(jpg);
@@ -314,10 +315,10 @@ public final class MainActivity extends Activity {
                 String mode = m.optString("mode", "ask");
                 String text = m.optString("text").trim();
                 if (text.isEmpty() && pdf != null) {
-                    text = "check".equals(mode) ? "Check my answers on these pages."
+                    text = "check".equals(mode) ? "Check my answer sheet."
                             : "quiz".equals(mode) ? "Quiz me on these pages."
                             : "teach".equals(mode) ? "Teach me what these pages cover."
-                            : "Solve every question on these pages, one by one, with full working.";
+                            : "Answer every question in this PDF, one by one, with full working.";
                 }
                 if (text.isEmpty()) {
                     text = "check".equals(mode) ? "Check my solution in the photo."

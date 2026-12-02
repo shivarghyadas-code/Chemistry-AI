@@ -53,8 +53,8 @@
         <button class="starter" data-mode="quiz" data-q="Quiz me on Coordination Compounds.">
           <b>Quiz me</b><span>Coordination Compounds, one at a time</span></button>
       </div>
-      <p class="hint">📷 Tap the camera to solve a question from your book, or pick <b>Check my work</b> and photograph your own answer.
-        <br>📄 Tap the camera, then <b>Open a PDF</b> — books and papers up to 1 GB. Pick pages and ask.
+      <p class="hint">📷 Tap the camera to solve a question from your book, or pick <b>Check answer sheet</b> and photograph your answers.
+        <br>📄 Scanned your answer sheet? Tap the camera → <b>Upload a PDF</b> → <b>Check my answer sheet</b>. Any question PDF works too.
         <br>🧮 Tap the <b>periodic table</b> button at the top for element facts, a molar mass calculator and constants — they work offline.</p>
     </section>
     <div id="msgs"></div>
@@ -67,7 +67,7 @@
       <button class="mode" data-mode="board">Exam answer</button>
       <button class="mode" data-mode="react">Reactions</button>
       <button class="mode" data-mode="quiz">Quiz me</button>
-      <button class="mode" data-mode="check">Check my work</button>
+      <button class="mode" data-mode="check">Check answer sheet</button>
     </div>
     <div id="marksRow" hidden>
       <span>Marks:</span>
@@ -103,7 +103,7 @@
   <aside class="drawer">
     <div class="drawer-head">
       <b>Your chats</b>
-      <button class="pill" id="drawerPdfs">📚 My PDFs</button>
+      <button class="pill" id="drawerPdfs">📂 PDFs</button>
       <button class="pill" id="newBtn2">+ New chat</button>
     </div>
     <div id="chatList"></div>
@@ -118,9 +118,9 @@
     <b>Add a photo</b>
     <button class="row-btn" id="takePhoto">📷 Take a photo</button>
     <button class="row-btn" id="pickPhoto">🖼️ Choose from gallery</button>
-    <button class="row-btn" id="pickPdf">📄 Open a PDF (up to 1 GB)</button>
-    <button class="row-btn" id="myPdfs">📚 My PDFs</button>
-    <p class="small">Keep the whole question in the photo, flat and well lit.</p>
+    <button class="row-btn" id="pickPdf">📄 Upload a PDF — answer sheet or any question</button>
+    <button class="row-btn" id="myPdfs">📂 My uploaded PDFs</button>
+    <p class="small">Keep the whole question in the photo, flat and well lit. A PDF can be up to 1 GB.</p>
   </div>
 </div>
 
@@ -232,57 +232,58 @@
   </div>
 </div>
 
-<!-- My PDFs (up to 1 GB each) -->
+<!-- Uploaded PDFs: answer sheets and questions (up to 1 GB each) -->
 <div id="pdfPage" class="page" hidden>
   <header class="page-head">
     <button class="icon" id="pdfBack" aria-label="Back">
       <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
     </button>
-    <b id="pdfTitle" class="pdf-title">My PDFs</b>
-    <button class="pill primary" id="pdfAdd">+ Add PDF</button>
+    <b id="pdfTitle" class="pdf-title">My uploaded PDFs</b>
+    <button class="pill primary" id="pdfAdd">+ Upload</button>
   </header>
   <div id="pdfProgress" class="pdf-progress" hidden><span>Opening the PDF…</span><div><i></i></div></div>
   <div class="page-body">
     <div id="pdfLib">
       <div id="pdfList"></div>
       <section class="card">
-        <h3>Add a PDF up to 1 GB</h3>
-        <p class="small">Books, question papers, notes, scanned pages — anything. Open a PDF, go to the page, pick up to
-          10 pages, and ask. Only the pages you pick are sent to the AI, so even a huge book works.</p>
-        <p class="small">🔒 The PDF stays on your phone. If you move or delete the original file, add it again.
-          You can also share a PDF to Chemistry AI from WhatsApp or a file manager.</p>
+        <h3>Upload a PDF (up to 1 GB)</h3>
+        <p class="small">Your scanned <b>answer sheet</b> to be checked and marked like the board, a question paper or
+          worksheet to be solved, or any question you have as a PDF. Up to 30 pages are sent at once.</p>
+        <p class="small">Tip: scan the answer sheet with a scanner app (Google Drive or Adobe Scan), in good light, and
+          put the question paper as the first pages if you have it.</p>
+        <p class="small">🔒 The PDF stays on your phone. You can also share a PDF to Chemistry AI from WhatsApp or a
+          file manager.</p>
         <button class="pill primary" id="pdfAdd2">+ Choose a PDF</button>
       </section>
     </div>
     <div id="pdfViewer" hidden>
+      <section class="card pdf-pick">
+        <h3>What should I do with this PDF?</h3>
+        <div class="pdf-acts">
+          <button class="pdf-big pdf-act" data-mode="check" data-q="Check my answer sheet and mark it like the board."><b>✅ Check my answer sheet</b><small>Marks for every question, mistakes, spelling and grammar, total</small></button>
+          <button class="pdf-big pdf-act" data-mode="ask" data-q="Answer every question in this PDF, one by one, with full working and the final answers."><b>✍️ Solve the questions</b><small>Every question in the PDF, with full working</small></button>
+          <button class="pdf-big pdf-act" data-mode="ask" data-q="Explain this PDF simply: what it asks or says, every reaction and formula, and what is important for the exam."><b>💡 Explain it</b><small>What it says, in simple words</small></button>
+          <button class="pdf-big" id="pdfOwn"><b>💬 Ask my own question</b><small>Type what you want to know about it</small></button>
+        </div>
+        <p class="small" id="pdfSelInfo"></p>
+        <details class="pdf-more" id="pdfMore">
+          <summary>Send only some pages</summary>
+          <div class="pdf-range">
+            From <input id="pdfFrom" type="number" min="1" inputmode="numeric">
+            to <input id="pdfTo" type="number" min="1" inputmode="numeric">
+          </div>
+          <div class="mm-exs">
+            <button class="mm-ex" id="pdfAll">Whole PDF</button>
+            <button class="mm-ex" id="pdfThis">Only this page</button>
+          </div>
+        </details>
+      </section>
       <div class="pdf-nav">
         <button class="pill" id="pdfPrev">◀</button>
         <span>Page <input id="pdfGo" type="number" min="1" inputmode="numeric"> <b id="pdfCount"></b></span>
         <button class="pill" id="pdfNext">▶</button>
       </div>
       <div id="pdfImgBox" class="pdf-imgbox"><img id="pdfImg" alt="PDF page"><p id="pdfErr" class="mm-err" hidden></p></div>
-      <section class="card pdf-pick">
-        <h3>Pages to send</h3>
-        <div class="pdf-range">
-          From <input id="pdfFrom" type="number" min="1" inputmode="numeric">
-          to <input id="pdfTo" type="number" min="1" inputmode="numeric">
-        </div>
-        <div class="mm-exs">
-          <button class="mm-ex" id="pdfThis">This page</button>
-          <button class="mm-ex" id="pdfNext5">This + next 4</button>
-          <button class="mm-ex" id="pdfNext10">This + next 9</button>
-        </div>
-        <p class="small" id="pdfSelInfo"></p>
-        <div class="pdf-acts">
-          <button class="pill primary pdf-act" data-mode="ask" data-q="Solve every question on these pages, one by one, with full working and the final answers.">✍️ Solve all questions</button>
-          <button class="pill pdf-act" data-mode="teach" data-q="Teach me what these pages cover, step by step.">👩‍🏫 Teach me these pages</button>
-          <button class="pill pdf-act" data-mode="ask" data-q="Explain these pages simply: the key ideas, every reaction and formula, and what is important for the exam.">💡 Explain</button>
-          <button class="pill pdf-act" data-mode="ask" data-q="Make short revision notes from these pages: key points, reactions with conditions, formulas and exceptions.">📝 Short notes</button>
-          <button class="pill pdf-act" data-mode="quiz" data-q="Quiz me on these pages.">❓ Quiz me</button>
-          <button class="pill pdf-act" data-mode="check" data-q="These pages are my own written answers. Check them.">✅ Check my answers</button>
-          <button class="pill" id="pdfOwn">💬 Ask my own question…</button>
-        </div>
-      </section>
     </div>
   </div>
 </div>

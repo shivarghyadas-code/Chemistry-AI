@@ -230,14 +230,30 @@ final class Tutor {
                     + "score, my weak points and what to revise.]";
         }
         if ("check".equals(mode)) {
-            return "[CHECK MY WORK: the photo or text is MY OWN answer. Act as a strict but kind "
-                    + (school ? "WBCHSE chemistry" : "university chemistry") + " examiner. First write out what question "
-                    + "I was answering. Then go through my work line by line and mark each step ✓ or ✗. Point out every "
-                    + "mistake: unbalanced equations, missing or wrong reagents and conditions, wrong structures, names or "
-                    + "stereochemistry, wrong electron-pushing arrows, wrong oxidation states, units, arithmetic, missing "
-                    + "steps and unclear statements. Give the marks I would get (if the total is not given, choose a "
-                    + "sensible total and say so). Then show the fully correct answer, and end with 2 or 3 points on what "
-                    + "to do differently next time.]";
+            String who = school ? "WBCHSE chemistry board examiner" : "university chemistry examiner";
+            return "[CHECK MY ANSWER SHEET: the photos, PDF pages or text are MY OWN written answers. Act as a strict but "
+                    + "kind " + who + " and mark it exactly like a real script. Rules:\n"
+                    + "1. If a question paper is included, use it. If not, work out each question from my answers and say "
+                    + "so. Use the full marks and question numbers shown on the paper; if none are shown, choose sensible "
+                    + "marks per question and say what you assumed.\n"
+                    + "2. Go question by question, in my order, keeping my question numbers. For each question: what was "
+                    + "asked (one line), then my answer checked line by line with ✓ or ✗ on each step, then the marks: "
+                    + "\"**Marks: x / y**\".\n"
+                    + "3. Step-wise marking as in the official marking scheme: marks for each key concept, equation, "
+                    + "structure, diagram, formula and final answer with unit; partial credit for partly correct answers.\n"
+                    + "4. If a question involves a reaction, the balanced equation (reactants → products with the arrow) "
+                    + "must be written first; if it is missing or not balanced, deduct 1 mark and say so. In organic "
+                    + "conversions only the main product of each step is needed: do not deduct for missing side "
+                    + "products.\n"
+                    + "5. Point out EVERY spelling mistake (write it as wrong → right) and deduct ½ mark for each one.\n"
+                    + "6. Point out every grammatical error in my sentences and write the corrected sentence.\n"
+                    + "7. Check relevance and length: irrelevant filler earns nothing. If I answered more questions than "
+                    + "required (internal choices), count only the required number and mark the rest \"extra\" (keep the "
+                    + "best-scoring ones). Note blank pages, missing pages and anything unreadable.\n"
+                    + "8. For every mistake show the correct version, and at the end of each question give the fully "
+                    + "correct model answer only where I lost marks.\n"
+                    + "9. Finish with a **Marks table** (question number | marks got | out of), the grand total checked "
+                    + "twice, my percentage, the 3 biggest reasons I lost marks, and what to practise next.]";
         }
         return "";
     }
