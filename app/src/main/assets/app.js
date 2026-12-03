@@ -215,7 +215,7 @@
     Booklet.make(m, {
       render: (t) => ChemRender.render(t, false),
       fit: (el) => ChemRender.fit(el),
-      subject: SUBJ, app: 'Chemistry AI',
+      subject: SUBJ, short: 'CHEM', app: 'Chemistry AI',
       send: (i, n, b64) => call('paperPage', i, n, b64),
       done: (n) => call('paperDone', chatId, index, n),
       progress: (t) => toast(t)
