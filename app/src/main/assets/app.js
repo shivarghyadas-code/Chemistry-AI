@@ -41,8 +41,9 @@
     ]
   };
   const LEVEL_SHORT = { board: 'Class 11–12', jee: 'JEE / NEET', ug: 'BSc / BTech', pg: 'MSc' };
-  const MODE_TAG = { ask: '', teach: 'Teach me', board: 'Exam answer', react: 'Reactions', quiz: 'Quiz', check: 'Check my answer sheet' };
+  const MODE_TAG = { ask: '', teach: 'Teach me', board: 'Exam answer', react: 'Reactions', quiz: 'Quiz', check: 'Check my answer sheet', paper: 'Question paper' };
   const PLACE = {
+    paper: 'Or type: e.g. 35 marks paper on Optics, with answers',
     ask: 'Ask a question…',
     teach: 'Which topic should I teach you?',
     board: 'Which question should I answer for the exam?',
@@ -127,6 +128,61 @@
     $('#lvSheet').hidden = false;
   }
 
+  // ---- question paper maker
+  const PAPERS = {"sem4": {"label": "Sem IV · 35 marks", "text": "WBCHSE Class XII Semester IV Chemistry, Full Marks 35, Time 2 Hours, all written. Official topic-wise pattern (Type 1 short answer 2 marks = 10; Type 2 short answer 3 marks = 15; Descriptive 5 marks = 10): Electrochemistry 1×2 + 1×3 = 5; Chemical Kinetics 1×2 + 1×5 = 7; d- and f-Block Elements 2×3 = 6; Coordination Compounds 1×2 + 1×3 = 5; Aldehydes, Ketones and Carboxylic Acids 1×5 = 5; Organic Compounds containing Nitrogen 2×2 + 1×3 = 7. Sections: Section A — Short Answer Type I (2 marks each), Section B — Short Answer Type II (3 marks each), Section C — Descriptive (5 marks each).", "marks": 35}, "sem3": {"label": "Sem III · 35 MCQ", "text": "WBCHSE Class XII Semester III Chemistry, Full Marks 35, Time 1 Hour 15 Minutes, OMR: 35 MCQs of 1 mark each with options (A)–(D) covering the whole Semester III syllabus (including Haloalkanes & Haloarenes; Alcohols, Phenols & Ethers; Biomolecules), at the official paper's difficulty.", "marks": 35}, "full": {"label": "Full syllabus · 70", "text": "WBCHSE Class XII Chemistry full syllabus (Semester III + IV chapters), Full Marks 70, Time 3 Hours, in the old full-year HS style of the 2016–2024 board papers: Group A — 1-mark MCQs and very short answers, Group B — 2-mark, Group C — 3-mark, Group D — 5-mark questions (reactions, conversions, mechanisms, numericals).", "marks": 70}};
+  const SUBJ = 'Chemistry';
+  const PS = { preset: 'sem4', choice: 'all', ans: 'yes' };
+  function paperUi() {
+    $$('#pPreset button').forEach((b) => b.classList.toggle('on', b.dataset.v === PS.preset));
+    $$('#pChoice button').forEach((b) => b.classList.toggle('on', b.dataset.v === PS.choice));
+    $$('#pAns button').forEach((b) => b.classList.toggle('on', b.dataset.v === PS.ans));
+    $('#pCustom').hidden = PS.preset !== 'custom';
+    const mcq = /MCQ/.test((PAPERS[PS.preset] || {}).label || '');
+    $('#pChoice').parentElement && ($('#pChoice').style.opacity = mcq ? '.4' : '1');
+  }
+  function openPaper() { paperUi(); $('#paperSheet').hidden = false; }
+  function makePaper() {
+    const ch = $('#pChapters').value.trim();
+    let t;
+    if (PS.preset === 'custom') {
+      const fm = Math.max(5, Math.min(100, parseInt($('#pMarks').value, 10) || 50));
+      const time = $('#pTime').value.trim();
+      t = 'Make a Chemistry question paper of Full Marks ' + fm + (time ? ', Time ' + time : '')
+        + ', in the WBCHSE Higher Secondary written-paper style (short answer 2-mark and 3-mark questions and 5-mark descriptive'
+        + ' questions as in the Semester IV pattern' + (fm >= 50 ? ', plus a Group A of 1-mark MCQs' : '') + '), marks distributed'
+        + ' over the chapters in proportion to the board\'s weightage, adding up to exactly ' + fm + '.';
+    } else {
+      t = 'Make a full question paper: ' + PAPERS[PS.preset].text;
+    }
+    if (ch) t += ' Only these chapters: ' + ch + ' (keep the same types of questions and the same full marks, spread over these chapters).';
+    if (!/MCQ/.test((PAPERS[PS.preset] || {}).label || '')) {
+      t += PS.choice === 'or' ? ' Give internal choice in the board\'s 2X way: for each question set an alternative with "OR" (answer any one).'
+        : ' All questions compulsory, no OR choices.';
+    }
+    t += PS.ans === 'yes' ? ' Add the answer key with step-wise marking scheme at the end.' : ' Paper only, no answers.';
+    $('#paperSheet').hidden = true;
+    setMode('paper', true);
+    send(t);
+  }
+  /** "Save as PDF": lay the paper out on A4 and open Android's print screen */
+  function printPaper(m) {
+    const area = $('#printArea');
+    area.innerHTML = ChemRender.render(m.text, false);
+    markPaper(area);
+    ChemRender.fit(area);
+    const first = (m.text.match(/Class[^\n]*/) || [''])[0].replace(/[*#]/g, '').trim();
+    call('printPaper', (SUBJ + ' ' + first).slice(0, 60) || 'Question paper');
+  }
+  /** right-align the "[2]" marks at the end of each question, start the answer key on a new page */
+  function markPaper(root) {
+    root.querySelectorAll('p, li').forEach((el) => {
+      const h = el.innerHTML;
+      const mm = h.match(/\s*\[(\d+(?:\.5|½)?(?:\s*[×x]\s*\d+\s*=\s*\d+)?)\]\s*$/);
+      if (mm) el.innerHTML = h.slice(0, mm.index) + ' <span class="qm">[' + mm[1] + ']</span>';
+    });
+    root.querySelectorAll('h2, h3').forEach((h) => { if (/answer key/i.test(h.textContent)) h.classList.add('newpage'); });
+  }
+
   function applyLook() {
     const r = document.documentElement;
     r.classList.toggle('dark', S.settings.theme === 'dark');
@@ -196,6 +252,7 @@
         pc.querySelector('.open').onclick = () => call('openPdf', S.chatId, index, false);
         pc.querySelector('.share').onclick = () => call('openPdf', S.chatId, index, true);
       }
+      if (m.paper && !m.error) { card.classList.add('paper'); markPaper(card); }
       if (m.team && !m.error) appendTeam(card, m);
       addActs(wrap, m, index);
     }
@@ -229,6 +286,7 @@
     const isLast = index === S.msgs.length - 1;
     const add = (label, fn) => { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; a.appendChild(b); };
     if (!m.error) {
+      if (m.paper) { add('📄 Save as PDF', () => printPaper(m)); a.lastChild.className = 'other'; }
       add('Copy', () => { call('copy', m.text); toast('Copied'); });
       add('Share', () => call('share', m.text));
     }
@@ -438,6 +496,7 @@
       if (window.PdfUI && window.PdfUI.isOpen()) { window.PdfUI.back(); return true; }
       if (window.Tools && window.Tools.isOpen()) { window.Tools.close(); return true; }
       if (!$('#lvSheet').hidden) { $('#lvSheet').hidden = true; return true; }
+      if (!$('#paperSheet').hidden) { $('#paperSheet').hidden = true; return true; }
       if (!$('#settings').hidden) { closeSettings(); return true; }
       if (!$('#drawer').hidden) { $('#drawer').hidden = true; return true; }
       if (!$('#photoSheet').hidden) { $('#photoSheet').hidden = true; return true; }
@@ -578,7 +637,12 @@
     $('#attachX').onclick = () => { call('clearAttach'); clearAttachUi(); };
     $('#micBtn').onclick = () => { $('#micBtn').classList.add('listening'); call('voice', S.settings.lang); };
     $('#input').addEventListener('input', autoGrow);
-    $$('.mode').forEach((b) => { b.onclick = () => setMode(b.dataset.mode); });
+    $$('.mode').forEach((b) => { b.onclick = () => { setMode(b.dataset.mode); if (b.dataset.mode === 'paper') openPaper(); }; });
+    $$('#pPreset button').forEach((b) => { b.onclick = () => { PS.preset = b.dataset.v; paperUi(); }; });
+    $$('#pChoice button').forEach((b) => { b.onclick = () => { PS.choice = b.dataset.v; paperUi(); }; });
+    $$('#pAns button').forEach((b) => { b.onclick = () => { PS.ans = b.dataset.v; paperUi(); }; });
+    $('#pMake').onclick = makePaper;
+    $$('#paperSheet [data-close]').forEach((x) => { x.onclick = () => { $('#paperSheet').hidden = true; }; });
     $('#lvBtn').onclick = openLvSheet;
     $$('#lvSheet .lv-opt').forEach((b) => { b.onclick = () => { setNextLv(b.dataset.lv); $('#lvSheet').hidden = true; }; });
     $$('#lvSheet [data-close]').forEach((x) => { x.onclick = () => { $('#lvSheet').hidden = true; }; });
