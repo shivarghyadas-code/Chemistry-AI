@@ -246,7 +246,7 @@ public final class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ asking the AI
 
-    private static final String[] MODES = {"ask", "teach", "visual", "board", "react", "quiz", "check", "paper"};
+    private static final String[] MODES = {"ask", "teach", "visual", "trick", "board", "react", "quiz", "check", "paper"};
 
     private static String validMode(String m) {
         for (String x : MODES) if (x.equals(m)) return m;
