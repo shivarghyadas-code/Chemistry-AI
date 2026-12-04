@@ -41,8 +41,9 @@
     ]
   };
   const LEVEL_SHORT = { board: 'Class 11–12', jee: 'JEE / NEET', ug: 'BSc / BTech', pg: 'MSc' };
-  const MODE_TAG = { ask: '', teach: 'Teach me', board: 'Exam answer', react: 'Reactions', quiz: 'Quiz', check: 'Check my answer sheet', paper: 'Question paper' };
+  const MODE_TAG = { visual: 'Picture lesson', ask: '', teach: 'Teach me', board: 'Exam answer', react: 'Reactions', quiz: 'Quiz', check: 'Check my answer sheet', paper: 'Question paper' };
   const PLACE = {
+    visual: 'What should I teach you with pictures? e.g. a chapter, a topic or a question',
     paper: 'Or type: e.g. 35 marks paper on Optics, with answers',
     ask: 'Ask a question…',
     teach: 'Which topic should I teach you?',
@@ -304,6 +305,8 @@
         add('Ask ' + NAMES[other] + ' too', () => call('secondOpinion', S.chatId, other));
         a.lastChild.className = 'other';
       });
+      const lu = S.msgs[lastUserIndex()] || {};
+      if (!m.error && !/visual|check|paper/.test(lu.mode || '')) add('🖼️ Explain with pictures', pictureAgain);
       add('↻ Try again', () => retry());
     }
   }
@@ -574,7 +577,7 @@
     S.mode = m;
     $$('.mode').forEach((b) => b.classList.toggle('on', b.dataset.mode === m));
     $('#marksRow').hidden = m !== 'board';
-    $('#chapters').hidden = !((m === 'quiz' || m === 'teach') && !modeRunning(m));
+    $('#chapters').hidden = !((m === 'quiz' || m === 'teach' || m === 'visual') && !modeRunning(m));
     $('#input').placeholder = PLACE[m];
     if (m === 'check' && !S.attached && !quiet) $('#photoSheet').hidden = false;
   }
@@ -585,7 +588,7 @@
     const chips = $('#chapters'); chips.innerHTML = '';
     (TOPICS[S.settings.level] || TOPICS.board).forEach((c) => {
       const b = document.createElement('button'); b.className = 'chap'; b.textContent = c;
-      b.onclick = () => send((S.mode === 'teach' ? 'Teach me ' : 'Quiz me on ') + c + '.');
+      b.onclick = () => send((S.mode === 'teach' ? 'Teach me ' : S.mode === 'visual' ? 'Teach me with pictures: ' : 'Quiz me on ') + c + '.');
       chips.appendChild(b);
     });
   }
@@ -603,7 +606,34 @@
       st.textContent = has ? 'Key saved: ' + masked : 'No key yet.';
     });
   }
+  // ------------------------------------------------------------------ the teacher that learns the student
+  function adaptUi() {
+    let a = {};
+    try { a = JSON.parse(call('adaptInfo') || '{}'); } catch (e) { a = {}; }
+    $$('#adOn button').forEach((b) => b.classList.toggle('on', b.dataset.v === String(a.on !== false)));
+    $$('#adStyle button').forEach((b) => b.classList.toggle('on', b.dataset.v === (a.style || 'auto')));
+    const li = (t, xs) => xs && xs.length ? '<p><b>' + t + '</b></p><ul>' + xs.map((x) => '<li>' + esc(x) + '</li>').join('') + '</ul>' : '';
+    const box = $('#adInfo');
+    if (!box) return;
+    const body = li('How you learn', a.how) + li('Topics to work on', a.weak) + li('Recently studied', a.recent);
+    box.innerHTML = body || '<p class="small">Nothing learned yet — it starts noticing as you ask questions'
+      + (a.n ? ' (' + a.n + ' so far)' : '') + '.</p>';
+  }
+  function bindAdapt() {
+    $$('#adOn button').forEach((b) => { b.onclick = () => { call('adaptSet', 'on', b.dataset.v); adaptUi(); }; });
+    $$('#adStyle button').forEach((b) => { b.onclick = () => { call('adaptSet', 'style', b.dataset.v); adaptUi(); }; });
+    const r = $('#adReset');
+    if (r) r.onclick = () => { call('adaptReset'); adaptUi(); toast('Forgotten. It starts learning again from now.'); };
+  }
+  function pictureAgain() {
+    const prev = S.mode;
+    setMode('visual', true);
+    send('I did not understand this fully. Teach it to me again with pictures.');
+    setMode(prev, true);
+  }
+
   function openSettings() {
+    adaptUi();
     const j = JSON.parse(call('getKeyInfo') || '{}');
     $$('.key-input').forEach((i) => { i.value = ''; });
     showKeyStatus(j);
@@ -654,7 +684,10 @@
     $('#micBtn').onclick = () => { $('#micBtn').classList.add('listening'); call('voice', S.settings.lang); };
     $('#input').addEventListener('input', autoGrow);
     $$('.mode').forEach((b) => { b.onclick = () => { setMode(b.dataset.mode); if (b.dataset.mode === 'paper') openPaper(); }; });
-    if (window.Papers) Papers.init({ subj: 'chem', make: (t) => { setMode('paper', true); send(t); } });
+    bindAdapt();
+    let savedPaper = null;
+    try { savedPaper = JSON.parse(call('adaptInfo') || '{}').paper || null; } catch (e) { savedPaper = null; }
+    if (window.Papers) Papers.init({ subj: 'chem', saved: savedPaper, remember: (x) => call('adaptSet', 'paper', x), make: (t) => { setMode('paper', true); send(t); } });
     $$('#paperSheet [data-close]').forEach((x) => { x.onclick = () => { $('#paperSheet').hidden = true; }; });
     $('#lvBtn').onclick = openLvSheet;
     $$('#lvSheet .lv-opt').forEach((b) => { b.onclick = () => { setNextLv(b.dataset.lv); $('#lvSheet').hidden = true; }; });

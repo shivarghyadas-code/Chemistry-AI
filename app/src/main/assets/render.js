@@ -155,6 +155,7 @@
     let text = String(md || '');
     // the hidden ```marks block (positions for the red-ink marking) is for the app, not for reading
     text = text.replace(/```marks[\s\S]*?(```|$)/g, '');
+    text = text.replace(/```learn[\s\S]*?(```|$)/g, '');   // the hidden topic tag
     const svgs = [], maths = [], mols = [];
 
     // 0. ```smiles structures (a half-written block at the end is shown as "drawing…")
