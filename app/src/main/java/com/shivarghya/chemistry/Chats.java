@@ -21,8 +21,8 @@ import java.util.List;
  * Chats are JSON files in the app's private folder; photos are JPEGs next to them.
  * Nothing leaves the phone except the question sent to Gemini.
  *
- * chat = {id, title, time, messages:[{role:"user"|"model", text, mode, marks, img, pdf:{id,name,from,to}, imgs:[pages],
- *          error, time}]}
+ * chat = {id, title, time, messages:[{role:"user"|"model", text, mode, marks, imgs:[...], ai, model, pdf, note,
+ *         error, second, time}]}   (older chats may have a single "img" instead of "imgs")
  */
 final class Chats {
     private final File dir, imgRoot;
@@ -127,7 +127,17 @@ final class Chats {
         return d;
     }
 
-    /** Full-size photo for a message, or null. */
+    /** Photo names of a message (new "imgs" list or old single "img"). */
+    static List<String> imgs(JSONObject m) {
+        List<String> out = new ArrayList<>();
+        JSONArray a = m.optJSONArray("imgs");
+        if (a != null) for (int i = 0; i < a.length(); i++) if (!a.optString(i).isEmpty()) out.add(a.optString(i));
+        String one = m.optString("img", "");
+        if (!one.isEmpty() && !out.contains(one)) out.add(0, one);
+        return out;
+    }
+
+    /** A saved photo (p123.jpg, p123_4.jpg) or marked script (m123.pdf) of a chat, or null. */
     File image(String chatId, String name) {
         if (!validId(chatId) || name == null || !name.matches("p[0-9]+(_[0-9]+)?\\.jpg|[mqd][0-9]+\\.pdf")) return null;
         File f = new File(new File(imgRoot, chatId), name);
@@ -151,17 +161,15 @@ final class Chats {
             if (ms != null) {
                 for (int i = 0; i < ms.length(); i++) {
                     JSONObject m = ms.getJSONObject(i);
-                    JSONObject pdf = m.optJSONObject("pdf");
-                    if (pdf != null) {
-                        int f = pdf.optInt("from"), t = pdf.optInt("to");
-                        m.put("pdfLabel", pdf.optString("name") + " · " + (t > f ? "pages " + f + "–" + t : "page " + f));
-                        m.remove("pdf");
-                        m.remove("imgs");
+                    List<String> names = imgs(m);
+                    m.remove("img");
+                    if (names.isEmpty()) continue;
+                    JSONArray urls = new JSONArray();
+                    for (String n : names) {
+                        File t = thumb(c.optString("id"), n);
+                        urls.put(t == null ? "" : "data:image/jpeg;base64," + Base64.encodeToString(readAll(t), Base64.NO_WRAP));
                     }
-                    String img = m.optString("img", "");
-                    if (img.isEmpty()) continue;
-                    File t = thumb(c.optString("id"), img);
-                    m.put("img", t == null ? "" : "data:image/jpeg;base64," + Base64.encodeToString(readAll(t), Base64.NO_WRAP));
+                    m.put("imgs", urls);
                 }
             }
             return c.toString();
